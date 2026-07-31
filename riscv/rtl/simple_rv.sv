@@ -58,6 +58,7 @@ logic dL;
 logic dJAL;
 logic dJALR;
 logic dU;
+logic dAU;
 
 logic [31:0] imm_i;
 logic [31:0] imm_st;
@@ -105,6 +106,7 @@ localparam logic [6:0] BRANCH = 7'b1100011;
 localparam logic [6:0] JAL    = 7'b1101111;
 localparam logic [6:0] JALR   = 7'b1100111;
 localparam logic [6:0] LUI    = 7'b0110111;
+localparam logic [6:0] AUIPC  = 7'b0010111;
 
 
 // Control-unit instance
@@ -123,6 +125,7 @@ control_unit decoder_u (
     .JAL_o         (dJAL),
     .JALR_o        (dJALR),
     .U_o           (dU),
+    .AU_o          (dAU),
     .rd_o          (rd),
     .rf_wen_o      (rf_wen),
     .imm_i_o       (imm_i),
@@ -334,6 +337,9 @@ end
 /*-------------------------------*/
 
 logic [31:0] load_data;
+logic [31:0] auipc_result;
+
+assign auipc_result = pc + imm_u;
 
 always_comb begin
     case (funct3)
@@ -372,6 +378,7 @@ end
 assign wb =
     dL              ? load_data :
     (dJAL || dJALR) ? pc_plus_4 :
+    dAU             ? auipc_result :
                        alu_result;
 
 endmodule

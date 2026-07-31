@@ -1,0 +1,48 @@
+
+build/firmware.elf:     file format elf32-littleriscv
+
+
+Disassembly of section .text:
+
+00000000 <_start>:
+   0:	00004117          	auipc	sp,0x4
+   4:	00010113          	addi	sp,sp,0 # 4000 <_stack_top>
+   8:	00000297          	auipc	t0,0x0
+   c:	09028293          	addi	t0,t0,144 # 98 <_bss_end>
+  10:	00000317          	auipc	t1,0x0
+  14:	08830313          	addi	t1,t1,136 # 98 <_bss_end>
+
+00000018 <clear_bss>:
+  18:	0062f863          	bgeu	t0,t1,28 <clear_bss_done>
+  1c:	0002a023          	sw	zero,0(t0)
+  20:	00428293          	addi	t0,t0,4
+  24:	ff5ff06f          	jal	zero,18 <clear_bss>
+
+00000028 <clear_bss_done>:
+  28:	00000097          	auipc	ra,0x0
+  2c:	00c080e7          	jalr	ra,12(ra) # 34 <main>
+
+00000030 <halt>:
+  30:	0000006f          	jal	zero,30 <halt>
+
+00000034 <main>:
+  34:	000007b7          	lui	a5,0x0
+  38:	08478793          	addi	a5,a5,132 # 84 <values.0>
+  3c:	01478613          	addi	a2,a5,20
+  40:	00000713          	addi	a4,zero,0
+  44:	0007a683          	lw	a3,0(a5)
+  48:	00d70733          	add	a4,a4,a3
+  4c:	00478793          	addi	a5,a5,4
+  50:	fec79ae3          	bne	a5,a2,44 <main+0x10>
+  54:	100007b7          	lui	a5,0x10000
+  58:	00e7a023          	sw	a4,0(a5) # 10000000 <_stack_top+0xfffc000>
+  5c:	00f00793          	addi	a5,zero,15
+  60:	00f70a63          	beq	a4,a5,74 <main+0x40>
+  64:	100007b7          	lui	a5,0x10000
+  68:	00200713          	addi	a4,zero,2
+  6c:	00e7a223          	sw	a4,4(a5) # 10000004 <_stack_top+0xfffc004>
+  70:	0000006f          	jal	zero,70 <main+0x3c>
+  74:	100007b7          	lui	a5,0x10000
+  78:	00100713          	addi	a4,zero,1
+  7c:	00e7a223          	sw	a4,4(a5) # 10000004 <_stack_top+0xfffc004>
+  80:	ff1ff06f          	jal	zero,70 <main+0x3c>

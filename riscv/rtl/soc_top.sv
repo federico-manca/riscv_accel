@@ -20,6 +20,16 @@ module soc_top #(
     logic        dmem_wen;
     logic        dmem_ren;
 
+    localparam logic [31:0] DEBUG_ADDR = 32'h1000_0004;
+
+    logic debug_sel;
+    logic ram_wen;
+    logic ram_ren;
+
+    assign debug_sel = (dmem_addr == DEBUG_ADDR);
+    assign ram_wen   = dmem_wen && !debug_sel;
+    assign ram_ren   = dmem_ren && !debug_sel;
+
     simple_rv processor_u (
         .clk            (clk),
         .rst            (rst),
@@ -52,8 +62,8 @@ module soc_top #(
         .dmem_data_in   (dmem_data_in),
         .dmem_data_out  (dmem_data_out),
         .dmem_addr      (dmem_addr),
-        .dmem_wen       (dmem_wen),
-        .dmem_ren       (dmem_ren)
+        .dmem_wen       (ram_wen),
+        .dmem_ren       (ram_ren)
     );
 
     /*
@@ -64,10 +74,7 @@ module soc_top #(
     always_ff @(posedge clk) begin
         if (rst)
             debug_result <= 32'b0;
-        else if (
-            dmem_wen &&
-            (dmem_addr == 32'h1000_0004)
-        )
+        else if (dmem_wen && debug_sel)
             debug_result <= dmem_data_in;
     end
 

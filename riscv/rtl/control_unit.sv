@@ -19,6 +19,7 @@ module control_unit (
     output logic JAL_o,
     output logic JALR_o,
     output logic U_o,
+    output logic AU_o,
 
     // Destination register and register-file write enable
     output logic [4:0] rd_o,
@@ -51,7 +52,8 @@ module control_unit (
         BRANCH = 7'b1100011,
         JAL    = 7'b1101111,
         JALR   = 7'b1100111,
-        LUI    = 7'b0110111;
+        LUI    = 7'b0110111,
+        AUIPC  = 7'b0010111;
 
 
     /*-------------------------------*/
@@ -146,6 +148,7 @@ module control_unit (
     assign JAL_o  = (opcode_o == JAL);
     assign JALR_o = (opcode_o == JALR);
     assign U_o    = (opcode_o == LUI);
+    assign AU_o = (opcode_o == AUIPC);
 
 
     /*-------------------------------*/
@@ -162,6 +165,7 @@ module control_unit (
         L_o    ||
         JAL_o  ||
         JALR_o ||
+        AU_o   ||
         U_o;
 
     // Instructions that use an immediate as ALU operand B.
@@ -170,6 +174,7 @@ module control_unit (
         L_o    ||
         S_o    ||
         JALR_o ||
+        AU_o   ||
         U_o;
 
     // Data-memory controls
