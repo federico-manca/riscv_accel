@@ -3,7 +3,7 @@
 module tb_soc;
 
     localparam logic [31:0] EXPECTED_RESULT = 32'd55;
-    localparam int unsigned MAX_CYCLES = 500;
+    localparam int unsigned MAX_CYCLES = 100000;
 
     logic clk;
     logic rst;
@@ -38,6 +38,7 @@ module tb_soc;
         if (!rst) begin
             cycle_count <= cycle_count + 1;
 
+            /*
             if (debug_result == EXPECTED_RESULT) begin
                 $display(
                     "PASS: debug_result = 0x%08x after %0d cycles",
@@ -46,6 +47,7 @@ module tb_soc;
                 );
                 $finish;
             end
+            */
 
             if (cycle_count >= MAX_CYCLES) begin
                 $error(

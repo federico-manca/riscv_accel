@@ -1,0 +1,9 @@
+`ifndef CONFIG_SV
+`define CONFIG_SV
+
+
+`define PERIPHERAL_ADDRESS       32'h4000_0000
+`define VG_PREDICTOR_START_ADDR  32'h4000_0000
+`define VG_PREDICTOR_END_ADDR    32'h4000_0FFF
+
+`endif
