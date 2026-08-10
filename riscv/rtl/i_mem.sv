@@ -1,8 +1,8 @@
 `timescale 1ps/1ps
 
 module i_mem #(
-    parameter int unsigned DEPTH = 1024,
-    parameter string INIT_FILE = "program.hex"
+    parameter DEPTH = 1024,
+    parameter INIT_FILE = "build/program.hex"
 ) (
     input  logic        imem_en,
     input  logic [31:0] imem_addr,
