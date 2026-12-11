@@ -81,15 +81,13 @@ module accelerator_wrapper #(
     // Start: ap_ctrl_hs requires ap_start held until ap_ready
     // -----------------------------------------------------
 
+    logic start_wr;
+    assign start_wr = sel_i && wen_i && offset == 8'h00 && wdata_i[0];
+
     always_ff @(posedge clk) begin
         if (rst)
             hls_start <= 1'b0;
-        else if (
-            sel_i &&
-            wen_i &&
-            offset == 8'h00 &&
-            wdata_i[0]
-        )
+        else if (start_wr)
             hls_start <= 1'b1;
         else if (hls_ready)
             hls_start <= 1'b0;
@@ -103,7 +101,7 @@ module accelerator_wrapper #(
     always_ff @(posedge clk) begin
         if (rst)
             done_reg <= 1'b0;
-        else if (hls_start)
+        else if (start_wr)  // clear on the START write itself: the next STATUS read must not see the previous run's done
             done_reg <= 1'b0;
         else if (hls_done)
             done_reg <= 1'b1;
