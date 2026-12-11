@@ -3,7 +3,7 @@
 module tb_soc;
 
     localparam logic [31:0] EXPECTED_RESULT = 32'h0050d9c0;  // ml/scripts/golden_model.py
-    localparam int unsigned MAX_CYCLES = 100000;
+    localparam int unsigned MAX_CYCLES = 20_000_000;  // software baseline runs millions of cycles
 
     logic clk;
     logic rst;
@@ -12,8 +12,8 @@ module tb_soc;
     int unsigned cycle_count;
 
     soc_top #(
-        .IMEM_DEPTH    (1024),
-        .DMEM_DEPTH    (4096),
+        .IMEM_DEPTH    (16384),
+        .DMEM_DEPTH    (16384),
         .IMEM_INIT_FILE("build/program.hex")
     ) dut (
         .clk         (clk),
@@ -67,9 +67,23 @@ module tb_soc;
         end
     end
 
+    // Firmware checkpoints: a store to 0x1000_0008 prints the cycle count.
+    int unsigned last_mark_cycle = 0;
+
+    always @(posedge clk) begin
+        if (!rst && dut.dmem_wen && dut.dmem_addr == 32'h1000_0008) begin
+            $display("MARK %0d at cycle %0d (+%0d)",
+                     dut.dmem_data_in, cycle_count, cycle_count - last_mark_cycle);
+            last_mark_cycle <= cycle_count;
+        end
+    end
+
+    // Waveform only on request (make waveform): a full run is millions of cycles.
     initial begin
-        $dumpfile("build/soc.vcd");
-        $dumpvars(0, tb_soc);
+        if ($test$plusargs("trace")) begin
+            $dumpfile("build/soc.vcd");
+            $dumpvars(0, tb_soc);
+        end
     end
 
 endmodule

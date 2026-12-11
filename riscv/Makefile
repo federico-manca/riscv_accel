@@ -31,6 +31,7 @@ RTL := \
 ROM_DAT := $(notdir $(wildcard rtl/hls_ip/*.dat))
 
 FW_SRC := firmware/start.S firmware/$(FW).c
+FW_HDR := $(wildcard firmware/*.h)
 LINKER := firmware/linker.ld
 
 CFLAGS := -march=rv32i -mabi=ilp32 -mcmodel=medlow -O1 \
@@ -47,9 +48,10 @@ all: sim
 
 firmware: $(BUILD)/program.hex $(BUILD)/program.dump
 
-$(BUILD)/program.elf: $(FW_SRC) $(LINKER)
+# -lgcc: RV32I has no multiply; libgcc provides __mulsi3/__muldi3 and 64-bit shifts.
+$(BUILD)/program.elf: $(FW_SRC) $(FW_HDR) $(LINKER)
 	@mkdir -p $(BUILD)
-	$(CC) $(CFLAGS) $(FW_SRC) -o $@
+	$(CC) $(CFLAGS) $(FW_SRC) -lgcc -o $@
 
 $(BUILD)/program.bin: $(BUILD)/program.elf
 	$(OBJCOPY) -O binary $< $@
@@ -71,7 +73,8 @@ $(ROM_DAT): %.dat: rtl/hls_ip/%.dat
 sim: $(SIM) firmware $(ROM_DAT)
 	./$(SIM)
 
-waveform: sim
+waveform: $(SIM) firmware $(ROM_DAT)
+	./$(SIM) +trace
 	$(GTKWAVE) $(BUILD)/soc.vcd
 
 lint:

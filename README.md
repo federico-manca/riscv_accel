@@ -14,12 +14,12 @@ All project files are under `riscv/`.
 |------|---------|
 | `rtl/simple_rv.sv`, `alu.sv`, `control_unit.sv` | Non-pipelined RV32I core |
 | `rtl/simple_rv_pp.v` | Pipelined core variant (not used by the scripts) |
-| `rtl/i_mem.sv`, `rtl/d_mem.sv` | Instruction memory (loaded from `build/program.hex`) and data memory |
+| `rtl/i_mem.sv`, `rtl/d_mem.sv` | 64 KiB instruction and data memories, both loaded from `build/program.hex` so constants are readable |
 | `rtl/soc_top.sv` | Top level and address decoding |
 | `rtl/peripheral_interconnect.sv`, `rtl/config.sv` | Peripheral select logic and address-map defines |
 | `rtl/accelerator_wrapper.sv` | Register interface between the CPU and the HLS IP |
 | `rtl/hls_ip/` | Vitis HLS output (`top_vg`): three Gemm layers, two ReLUs, weight/bias ROMs (`.dat`). Generated from `hls/` in the parent repo |
-| `firmware/` | `start.S`, `linker.ld`, `main.c` (sum 1..10 test), `main_pred.c` (accelerator test) |
+| `firmware/` | `start.S`, `linker.ld`, `main.c` (sum 1..10 test), `main_pred.c` (accelerator vs software benchmark), `weights.h` (generated int8 weights) |
 | `Makefile` | Firmware, simulation, lint and synthesis targets |
 | `scripts/` | `synth.sh`, `bin2hex.py` |
 | `sim/tb_soc.sv` | Verilator testbench |
@@ -29,6 +29,7 @@ All project files are under `riscv/`.
 | Address | Region |
 |---------|--------|
 | `0x1000_0004` | Debug register. A store updates `debug_result`. |
+| `0x1000_0008` | Marker. The testbench prints the cycle count on every store. |
 | `0x4000_0000` – `0x4000_0FFF` | Accelerator (peripheral slot 0) |
 
 Accelerator registers, relative to `0x4000_0000`:
@@ -40,7 +41,17 @@ Accelerator registers, relative to `0x4000_0000`:
 | `0x10` – `0x28` | R/W | Seven input words, Q16.16 (`ap_fixed<32,16>`), standardized |
 | `0x40` | R | Result, Q16.16 (predicted throughput in Mbps) |
 
-`firmware/main_pred.c` shows the intended usage: write the inputs, write 1 to START, poll the done bit, read the result, and store it to the debug register.
+`firmware/main_pred.c` shows the intended usage: write the inputs, write 1 to START, poll the done bit, read the result. It then runs the same network in bit-exact fixed-point C on the CPU and stores the result to the debug register only if both agree.
+
+## Results (dataset row 0)
+
+| | Cycles |
+|---|---|
+| Accelerator (incl. MMIO writes and polling) | 43,080 |
+| Software on the RV32I core (no M extension, `__mulsi3`) | 2,633,930 |
+| Speedup | 61x |
+
+Both return `0x0050d9c0` (80.85 Mbps; measured 78.71 Mbps).
 
 ## Requirements
 

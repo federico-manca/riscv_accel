@@ -15,6 +15,7 @@ module simple_rv (
     input  logic [31:0] dmem_data_out,
     output logic [31:0] dmem_addr,
     output logic        dmem_wen,
+    output logic [3:0]  dmem_be,
     output logic        dmem_ren
 );
 
@@ -269,12 +270,12 @@ assign dmem_addr = alu_result;
 assign dmem_wen  = dmem_wen_d;
 assign dmem_ren  = dmem_ren_d;
 
+// Sub-word stores: replicate the data on every lane, enable only the addressed bytes.
 always_comb begin
     case (funct3)
-        3'b000: store_data = {24'b0, rs2_value[7:0]};   // SB
-        3'b001: store_data = {16'b0, rs2_value[15:0]};  // SH
-        3'b010: store_data = rs2_value;                 // SW
-        default: store_data = rs2_value;
+        3'b000: begin store_data = {4{rs2_value[7:0]}};  dmem_be = 4'b0001 << dmem_addr[1:0];       end // SB
+        3'b001: begin store_data = {2{rs2_value[15:0]}}; dmem_be = 4'b0011 << {dmem_addr[1], 1'b0}; end // SH
+        default: begin store_data = rs2_value;           dmem_be = 4'b1111;                         end // SW
     endcase
 end
 
@@ -337,6 +338,10 @@ end
 /*-------------------------------*/
 
 logic [31:0] load_data;
+logic [31:0] load_word;
+
+// Sub-word loads: move the addressed byte/halfword to bit 0.
+assign load_word = dmem_data_out >> {dmem_addr[1:0], 3'b000};
 logic [31:0] auipc_result;
 
 assign auipc_result = pc + imm_u;
@@ -345,14 +350,14 @@ always_comb begin
     case (funct3)
         3'b000:
             load_data = {
-                {24{dmem_data_out[7]}},
-                dmem_data_out[7:0]
+                {24{load_word[7]}},
+                load_word[7:0]
             }; // LB
 
         3'b001:
             load_data = {
-                {16{dmem_data_out[15]}},
-                dmem_data_out[15:0]
+                {16{load_word[15]}},
+                load_word[15:0]
             }; // LH
 
         3'b010:
@@ -361,13 +366,13 @@ always_comb begin
         3'b100:
             load_data = {
                 24'b0,
-                dmem_data_out[7:0]
+                load_word[7:0]
             }; // LBU
 
         3'b101:
             load_data = {
                 16'b0,
-                dmem_data_out[15:0]
+                load_word[15:0]
             }; // LHU
 
         default:

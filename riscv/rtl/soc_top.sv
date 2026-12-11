@@ -4,8 +4,8 @@
 
 
 module soc_top #(
-    parameter int unsigned IMEM_DEPTH = 1024,
-    parameter int unsigned DMEM_DEPTH = 4096,
+    parameter int unsigned IMEM_DEPTH = 16384,  // 64 KiB, must match firmware/linker.ld
+    parameter int unsigned DMEM_DEPTH = 16384,
     parameter              IMEM_INIT_FILE = "build/program.hex"
 ) (
     input  logic        clk,
@@ -22,6 +22,7 @@ module soc_top #(
     logic [31:0] dmem_addr;
     logic        dmem_wen;
     logic        dmem_ren;
+    logic [3:0]  dmem_be;
 
     localparam logic [31:0] DEBUG_ADDR = 32'h1000_0004;
 
@@ -41,7 +42,9 @@ module soc_top #(
 
     assign is_peripheral = (dmem_addr >= `PERIPHERAL_ADDRESS) ? 1 : 0;
 
-    assign debug_sel = (dmem_addr == DEBUG_ADDR);
+    // 0x1000_00xx: debug window, never RAM. 0x04 = result; other offsets are
+    // markers the testbench watches (e.g. 0x08 = cycle-count checkpoints).
+    assign debug_sel = (dmem_addr[31:8] == DEBUG_ADDR[31:8]);
 
     assign ram_wen   = dmem_wen && !debug_sel && (!is_peripheral);
     assign ram_ren   = dmem_ren && !debug_sel && (!is_peripheral);
@@ -66,6 +69,7 @@ module soc_top #(
         .dmem_data_out  (data_o),
         .dmem_addr      (dmem_addr),
         .dmem_wen       (dmem_wen),
+        .dmem_be        (dmem_be),
         .dmem_ren       (dmem_ren)
     );
 
@@ -79,7 +83,8 @@ module soc_top #(
     );
 
     d_mem #(
-        .DEPTH (DMEM_DEPTH)
+        .DEPTH     (DMEM_DEPTH),
+        .INIT_FILE (IMEM_INIT_FILE)
     ) data_memory_u (
         .clk            (clk),
         .rst            (rst),
@@ -87,6 +92,7 @@ module soc_top #(
         .dmem_data_out  (dmem_data_out),
         .dmem_addr      (dmem_addr),
         .dmem_wen       (ram_wen),
+        .dmem_be        (dmem_be),
         .dmem_ren       (ram_ren)
     );
 
@@ -119,7 +125,7 @@ module soc_top #(
     always_ff @(posedge clk) begin
         if (rst)
             debug_result <= 32'b0;
-        else if (dmem_wen && debug_sel)
+        else if (dmem_wen && dmem_addr == DEBUG_ADDR)
             debug_result <= dmem_data_in;
     end
 

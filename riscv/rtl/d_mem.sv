@@ -1,7 +1,8 @@
 `timescale 1ps/1ps
 
 module d_mem #(
-    parameter int unsigned DEPTH = 4096
+    parameter int unsigned DEPTH = 4096,
+    parameter              INIT_FILE = ""
 ) (
     input  logic        clk,
     input  logic        rst,
@@ -10,6 +11,7 @@ module d_mem #(
     output logic [31:0] dmem_data_out,
     input  logic [31:0] dmem_addr,
     input  logic        dmem_wen,
+    input  logic [3:0]  dmem_be,
     input  logic        dmem_ren
 );
 
@@ -22,9 +24,14 @@ module d_mem #(
     assign word_addr = dmem_addr[ADDR_WIDTH+1:2];
 
     // Synchronous write: compatible with a single-cycle store.
+    // Same image as imem, so .rodata/.data are visible to loads (Harvard, shared addresses).
+    initial if (INIT_FILE != "") $readmemh(INIT_FILE, mem);
+
     always_ff @(posedge clk) begin
         if (!rst && dmem_wen)
-            mem[word_addr] <= dmem_data_in;
+            for (int b = 0; b < 4; b++)
+                if (dmem_be[b])
+                    mem[word_addr][8*b +: 8] <= dmem_data_in[8*b +: 8];
     end
 
     // Asynchronous/combinational read:

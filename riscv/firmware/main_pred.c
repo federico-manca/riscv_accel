@@ -1,57 +1,130 @@
 #include <stdint.h>
 
+#include "weights.h"
+
 #define DEBUG_RESULT (*(volatile uint32_t *)0x10000004u)
+#define DEBUG_MARK   (*(volatile uint32_t *)0x10000008u)  // testbench prints cycle count
 
 #define VG_START_ADDR  0x40000000u
-
-#define VG_CONTROL     (VG_START_ADDR + 0x00u)
-#define VG_STATUS      (VG_START_ADDR + 0x04u)
-#define VG_ARRAY_START (VG_START_ADDR + 0x10u)
-#define VG_RESULT      (VG_START_ADDR + 0x40u)
+#define VG_CONTROL     (*(volatile uint32_t *)(VG_START_ADDR + 0x00u))
+#define VG_STATUS      (*(volatile uint32_t *)(VG_START_ADDR + 0x04u))
+#define VG_ARRAY       ((volatile uint32_t *)(VG_START_ADDR + 0x10u))
+#define VG_RESULT      (*(volatile uint32_t *)(VG_START_ADDR + 0x40u))
 
 #define VG_DONE_MASK   (1u << 0)
-#define VG_READY_MASK  (1u << 1)
-#define VG_IDLE_MASK   (1u << 2)
+
+enum { MARK_HW_START = 1, MARK_HW_DONE, MARK_SW_START, MARK_SW_DONE };
+
+#define ERR_BYTE_ACCESS 0xBADB17E5u
+#define ERR_HW_SW       0xDEADBEEFu
+
+/*
+ * Inputs: ap_fixed<32,16> (Q16.16), standardized with hls/scaler.json.
+ * dataset.csv row 0 (ue=1, 47.8 m, 21.7 dBm, 3.7 GHz, 50 MHz, mu=0, no shadowing),
+ * target 78.71 Mbps. Words and expected result from:
+ *   python ml/scripts/golden_model.py hls --row 0 dataset.csv
+ *   -> 0x0050d9c0 (80.85 Mbps)
+ */
+static const uint32_t input[G0_IN] = {
+    0xfffe6a36u,
+    0xfffebd50u,
+    0xfffeb023u,
+    0xffff4bacu,
+    0xffffd363u,
+    0xfffeb9e2u,
+    0xffff04f6u,
+};
+
+/* Arithmetic shift right by s >= 1, round half to even (AP_RND_CONV). */
+static int64_t shift_rne(int64_t v, int s)
+{
+    int64_t q    = v >> s;
+    int64_t rem  = v - (q << s);
+    int64_t half = (int64_t)1 << (s - 1);
+    if (rem > half || (rem == half && (q & 1)))
+        q++;
+    return q;
+}
+
+/* ReLU output ap_fixed<17,9,AP_RND_CONV,AP_SAT>: 8 fractional bits, max 2^16-1 raw. */
+static int32_t relu_q8(int64_t acc, int frac)
+{
+    if (acc <= 0)
+        return 0;
+    int64_t r = shift_rne(acc, frac - 8);
+    return r > 0xFFFF ? 0xFFFF : (int32_t)r;
+}
+
+/*
+ * Same network as the accelerator, bit-exact (see ml/scripts/golden_model.py):
+ *   Gemm_0 acc ap_fixed<38,19>: Q16.16 input x Q.3 weight -> 19 frac bits (int64)
+ *   Gemm_1/2 acc ap_fixed<26,15>: Q.8 activation x Q.3 weight -> 11 frac bits (int32)
+ * ponytail: no 38/26-bit wrap emulation; the trained weights never get near it.
+ */
+static uint32_t sw_predict(const uint32_t *x)
+{
+    static int32_t h0[G0_OUT], h1[G1_OUT];
+    int64_t acc0[G0_OUT];
+
+    for (int j = 0; j < G0_OUT; j++)
+        acc0[j] = (int64_t)B0[j] << 16;
+    for (int i = 0; i < G0_IN; i++)
+        for (int j = 0; j < G0_OUT; j++)
+            acc0[j] += (int64_t)W0[i][j] * (int32_t)x[i];
+    for (int j = 0; j < G0_OUT; j++)
+        h0[j] = relu_q8(acc0[j], 19);
+
+    int32_t acc1[G1_OUT];
+    for (int j = 0; j < G1_OUT; j++)
+        acc1[j] = (int32_t)B1[j] << 8;
+    for (int i = 0; i < G1_IN; i++)
+        for (int j = 0; j < G1_OUT; j++)
+            acc1[j] += W1[i][j] * h0[i];
+    for (int j = 0; j < G1_OUT; j++)
+        h1[j] = relu_q8(acc1[j], 11);
+
+    int32_t acc2 = (int32_t)B2[0] << 8;
+    for (int i = 0; i < G2_IN; i++)
+        acc2 += W2[i][0] * h1[i];
+
+    return (uint32_t)acc2 << 5;  /* ap_fixed<26,15> -> Q16.16 */
+}
+
+/* SB/LB/SH/LH on every lane: the int8 weight loads depend on them. */
+static int byte_access_ok(void)
+{
+    static volatile uint32_t word;
+    volatile uint8_t  *b = (volatile uint8_t *)&word;
+    volatile uint16_t *h = (volatile uint16_t *)&word;
+
+    word = 0;
+    b[0] = 0x11; b[1] = 0x22; b[2] = 0x33; b[3] = 0x44;
+    if (word != 0x44332211u || b[2] != 0x33)
+        return 0;
+    h[1] = 0x8899;
+    return word == 0x88992211u && h[0] == 0x2211 && ((volatile int8_t *)b)[3] == (int8_t)0x88;
+}
 
 int main(void)
 {
-    volatile uint32_t *control =
-        (volatile uint32_t *)VG_CONTROL;
-
-    volatile uint32_t *status =
-        (volatile uint32_t *)VG_STATUS;
-
-    /*
-     * Inputs are ap_fixed<32,16> (Q16.16), standardized with hls/scaler.json.
-     * Written one by one: a const table would land in .rodata,
-     * which lives in imem and is not visible to loads (Harvard).
-     * dataset.csv row 0 (ue=1, 47.8 m, 21.7 dBm, 3.7 GHz, 50 MHz, mu=0, no shadowing),
-     * target 78.71 Mbps. Words and expected result from:
-     *   python ml/scripts/golden_model.py hls --row 0 dataset.csv
-     *   -> 0x0050d9c0 (80.85 Mbps)
-     */
-    volatile uint32_t *array = (volatile uint32_t *)VG_ARRAY_START;
-
-    array[0] = 0xfffe6a36u;
-    array[1] = 0xfffebd50u;
-    array[2] = 0xfffeb023u;
-    array[3] = 0xffff4bacu;
-    array[4] = 0xffffd363u;
-    array[5] = 0xfffeb9e2u;
-    array[6] = 0xffff04f6u;
-
-    // Start accelerator
-    *control = 1u;
-
-    // Wait until STATUS[0] == DONE
-    while (((*status) & VG_DONE_MASK) == 0u) {
+    if (!byte_access_ok()) {
+        DEBUG_RESULT = ERR_BYTE_ACCESS;
+        for (;;) {}
     }
 
-    uint32_t result =
-        *(volatile uint32_t *)VG_RESULT;
+    DEBUG_MARK = MARK_HW_START;
+    for (int i = 0; i < G0_IN; i++)
+        VG_ARRAY[i] = input[i];
+    VG_CONTROL = 1u;
+    while ((VG_STATUS & VG_DONE_MASK) == 0u) {}
+    uint32_t hw = VG_RESULT;
+    DEBUG_MARK = MARK_HW_DONE;
 
-    DEBUG_RESULT = result;
+    DEBUG_MARK = MARK_SW_START;
+    uint32_t sw = sw_predict(input);
+    DEBUG_MARK = MARK_SW_DONE;
 
-    while (1) {
-    }
+    DEBUG_RESULT = (hw == sw) ? hw : ERR_HW_SW;
+
+    for (;;) {}
 }
