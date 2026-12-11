@@ -14,12 +14,12 @@ All project files are under `riscv/`.
 |------|---------|
 | `rtl/simple_rv.sv`, `alu.sv`, `control_unit.sv` | Non-pipelined RV32I core |
 | `rtl/simple_rv_pp.v` | Pipelined core variant (not used by the scripts) |
-| `rtl/i_mem.sv`, `rtl/d_mem.sv` | 64 KiB instruction and data memories, both loaded from `build/program.hex` so constants are readable |
+| `rtl/i_mem.sv`, `rtl/d_mem.sv` | 128 KiB instruction and data memories, both loaded from `build/program.hex` so constants are readable |
 | `rtl/soc_top.sv` | Top level and address decoding |
 | `rtl/peripheral_interconnect.sv`, `rtl/config.sv` | Peripheral select logic and address-map defines |
 | `rtl/accelerator_wrapper.sv` | Register interface between the CPU and the HLS IP |
 | `rtl/hls_ip/` | Vitis HLS output (`top_vg`): three Gemm layers, two ReLUs, weight/bias ROMs (`.dat`). Generated from `hls/` in the parent repo |
-| `firmware/` | `start.S`, `linker.ld`, `main.c` (sum 1..10 test), `main_pred.c` (accelerator vs software benchmark), `weights.h` (generated int8 weights) |
+| `firmware/` | `start.S`, `linker.ld`, `main.c` (sum 1..10 test), `main_pred.c` (accelerator vs software benchmark), `weights.h` (generated int8 weights), `dataset_rows.h` (generated: all 1023 dataset rows and their expected results) |
 | `Makefile` | Firmware, simulation, lint and synthesis targets |
 | `scripts/` | `synth.sh`, `bin2hex.py` |
 | `sim/tb_soc.sv` | Verilator testbench |
@@ -41,17 +41,17 @@ Accelerator registers, relative to `0x4000_0000`:
 | `0x10` – `0x28` | R/W | Seven input words, Q16.16 (`ap_fixed<32,16>`), standardized |
 | `0x40` | R | Result, Q16.16 (predicted throughput in Mbps) |
 
-`firmware/main_pred.c` shows the intended usage: write the inputs, write 1 to START, poll the done bit, read the result. It then runs the same network in bit-exact fixed-point C on the CPU and stores the result to the debug register only if both agree.
+`firmware/main_pred.c` shows the intended usage: write the inputs, write 1 to START, poll the done bit, read the result. It runs the accelerator on all 1023 dataset rows and checks each result against the golden model (`0xBAD0xxxx` = number of mismatching rows). It then runs the same network in bit-exact fixed-point C on the CPU for row 0 and stores the row-0 result to the debug register only if everything agrees.
 
-## Results (dataset row 0)
+## Results
 
-| | Cycles |
+| | Cycles per inference |
 |---|---|
-| Accelerator (incl. MMIO writes and polling) | 2,343 |
-| Software on the RV32I core (no M extension, `__mulsi3`) | 2,633,930 |
-| Speedup | 1,124x |
+| Accelerator (incl. MMIO writes and polling, mean over 1023 rows) | 2,362 |
+| Software on the RV32I core (no M extension, `__mulsi3`, row 0) | 2,633,930 |
+| Speedup | ~1,100x |
 
-Both return `0x0050d9c0` (80.85 Mbps; measured 78.71 Mbps).
+The accelerator output matches the golden model bit-exactly on all 1023 dataset rows: MAE 2.04 Mbps against the ns-3 measured throughput. Row 0 returns `0x0050d9c0` (80.85 Mbps; measured 78.71 Mbps) on both hardware and software.
 
 The accelerator computes 20 MACs per cycle in the two 200-wide layers (`set unroll` in `hls/run_hls.tcl` of the parent repo). Vitis HLS 2022.2 estimate for the KV260 part at 100 MHz: 2,224 cycles, 20 BRAM, 161 DSP, 5.2k FF, 8.9k LUT. The software baseline has no hardware multiplier, so the speedup is an upper bound against an RV32IM core.
 

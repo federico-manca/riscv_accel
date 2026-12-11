@@ -4,8 +4,8 @@
 
 
 module soc_top #(
-    parameter int unsigned IMEM_DEPTH = 16384,  // 64 KiB, must match firmware/linker.ld
-    parameter int unsigned DMEM_DEPTH = 16384,
+    parameter int unsigned IMEM_DEPTH = 32768,  // 128 KiB, must match firmware/linker.ld
+    parameter int unsigned DMEM_DEPTH = 32768,
     parameter              IMEM_INIT_FILE = "build/program.hex"
 ) (
     input  logic        clk,

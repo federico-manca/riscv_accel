@@ -12,8 +12,8 @@ module tb_soc;
     int unsigned cycle_count;
 
     soc_top #(
-        .IMEM_DEPTH    (16384),
-        .DMEM_DEPTH    (16384),
+        .IMEM_DEPTH    (32768),
+        .DMEM_DEPTH    (32768),
         .IMEM_INIT_FILE("build/program.hex")
     ) dut (
         .clk         (clk),

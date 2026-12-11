@@ -1,6 +1,7 @@
 #include <stdint.h>
 
 #include "weights.h"
+#include "dataset_rows.h"
 
 #define DEBUG_RESULT (*(volatile uint32_t *)0x10000004u)
 #define DEBUG_MARK   (*(volatile uint32_t *)0x10000008u)  // testbench prints cycle count
@@ -17,23 +18,13 @@ enum { MARK_HW_START = 1, MARK_HW_DONE, MARK_SW_START, MARK_SW_DONE };
 
 #define ERR_BYTE_ACCESS 0xBADB17E5u
 #define ERR_HW_SW       0xDEADBEEFu
+#define ERR_ROWS        0xBAD00000u  /* | number of rows where HW != golden */
 
 /*
- * Inputs: ap_fixed<32,16> (Q16.16), standardized with hls/scaler.json.
- * dataset.csv row 0 (ue=1, 47.8 m, 21.7 dBm, 3.7 GHz, 50 MHz, mu=0, no shadowing),
- * target 78.71 Mbps. Words and expected result from:
- *   python ml/scripts/golden_model.py hls --row 0 dataset.csv
- *   -> 0x0050d9c0 (80.85 Mbps)
+ * Inputs: every dataset.csv row, ap_fixed<32,16> (Q16.16) standardized with hls/scaler.json,
+ * with the golden-model result per row (dataset_rows.h, from golden_model.py --c-rows).
+ * Row 0 (target 78.71 Mbps) -> 0x0050d9c0 (80.85 Mbps), the value the testbench expects.
  */
-static const uint32_t input[G0_IN] = {
-    0xfffe6a36u,
-    0xfffebd50u,
-    0xfffeb023u,
-    0xffff4bacu,
-    0xffffd363u,
-    0xfffeb9e2u,
-    0xffff04f6u,
-};
 
 /* Arithmetic shift right by s >= 1, round half to even (AP_RND_CONV). */
 static int64_t shift_rne(int64_t v, int s)
@@ -112,19 +103,27 @@ int main(void)
         for (;;) {}
     }
 
+    /* Accelerator on every dataset row, checked against the golden model */
+    uint32_t bad = 0, hw0 = 0;
     DEBUG_MARK = MARK_HW_START;
-    for (int i = 0; i < G0_IN; i++)
-        VG_ARRAY[i] = input[i];
-    VG_CONTROL = 1u;
-    while ((VG_STATUS & VG_DONE_MASK) == 0u) {}
-    uint32_t hw = VG_RESULT;
+    for (int r = 0; r < N_ROWS; r++) {
+        for (int i = 0; i < G0_IN; i++)
+            VG_ARRAY[i] = ROWS[r][i];
+        VG_CONTROL = 1u;
+        while ((VG_STATUS & VG_DONE_MASK) == 0u) {}
+        uint32_t hw = VG_RESULT;
+        if (r == 0)
+            hw0 = hw;
+        bad += (hw != EXPECTED[r]);
+    }
     DEBUG_MARK = MARK_HW_DONE;
 
+    /* Software baseline on row 0 (one run is ~2.6M cycles) */
     DEBUG_MARK = MARK_SW_START;
-    uint32_t sw = sw_predict(input);
+    uint32_t sw = sw_predict(ROWS[0]);
     DEBUG_MARK = MARK_SW_DONE;
 
-    DEBUG_RESULT = (hw == sw) ? hw : ERR_HW_SW;
+    DEBUG_RESULT = bad ? (ERR_ROWS | bad) : (hw0 == sw) ? hw0 : ERR_HW_SW;
 
     for (;;) {}
 }
