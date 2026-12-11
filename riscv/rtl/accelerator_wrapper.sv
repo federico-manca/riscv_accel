@@ -47,9 +47,19 @@ module accelerator_wrapper (
     logic [31:0] hls_result;
     logic        hls_result_valid;
 
+    // HLS ap_memory port 0 (read-only, 1-cycle latency); port 1 unused.
+    logic [3:0]  hls_addr0;
+    logic        hls_ce0;
+    logic [31:0] hls_q0;
+
     logic [7:0] offset;
 
     assign offset = addr_i[7:0];
+
+    always_ff @(posedge clk) begin
+        if (hls_ce0)
+            hls_q0 <= (hls_addr0 <= 4'd8) ? input_mem[hls_addr0] : 32'b0;
+    end
 
 
     // -----------------------------------------------------
@@ -88,23 +98,21 @@ module accelerator_wrapper (
 
 
     // -----------------------------------------------------
-    // Start pulse
+    // Start: ap_ctrl_hs requires ap_start held until ap_ready
     // -----------------------------------------------------
 
     always_ff @(posedge clk) begin
         if (rst)
             hls_start <= 1'b0;
-        else begin
+        else if (
+            sel_i &&
+            wen_i &&
+            offset == 8'h00 &&
+            wdata_i[0]
+        )
+            hls_start <= 1'b1;
+        else if (hls_ready)
             hls_start <= 1'b0;
-
-            if (
-                sel_i &&
-                wen_i &&
-                offset == 8'h00 &&
-                wdata_i[0]
-            )
-                hls_start <= 1'b1;
-        end
     end
 
 
@@ -174,15 +182,15 @@ module accelerator_wrapper (
 top_vg hls_top_u (
     .INPUT_ARRAY_address0 (hls_addr0),
     .INPUT_ARRAY_ce0      (hls_ce0),
-    .INPUT_ARRAY_d0       (hls_d0),
+    .INPUT_ARRAY_d0       (),
     .INPUT_ARRAY_q0       (hls_q0),
-    .INPUT_ARRAY_we0      (hls_we0),
+    .INPUT_ARRAY_we0      (),
 
-    .INPUT_ARRAY_address1 (hls_addr1),
-    .INPUT_ARRAY_ce1      (hls_ce1),
-    .INPUT_ARRAY_d1       (hls_d1),
-    .INPUT_ARRAY_q1       (hls_q1),
-    .INPUT_ARRAY_we1      (hls_we1),
+    .INPUT_ARRAY_address1 (),
+    .INPUT_ARRAY_ce1      (),
+    .INPUT_ARRAY_d1       (),
+    .INPUT_ARRAY_q1       (32'b0),
+    .INPUT_ARRAY_we1      (),
 
     .OUTPUT_ARRAY         (hls_result),
 

@@ -1,3 +1,4 @@
 riscv/build/obj_dir
 riscv/obj_dir
 riscv/*.dat
+riscv/build/
