@@ -2,7 +2,7 @@
 
 module tb_soc;
 
-    localparam logic [31:0] EXPECTED_RESULT = 32'd55;
+    localparam logic [31:0] EXPECTED_RESULT = 32'h0050d9c0;  // ml/scripts/golden_model.py
     localparam int unsigned MAX_CYCLES = 100000;
 
     logic clk;
@@ -38,7 +38,6 @@ module tb_soc;
         if (!rst) begin
             cycle_count <= cycle_count + 1;
 
-            /*
             if (debug_result == EXPECTED_RESULT) begin
                 $display(
                     "PASS: debug_result = 0x%08x after %0d cycles",
@@ -47,7 +46,15 @@ module tb_soc;
                 );
                 $finish;
             end
-            */
+
+            else if (debug_result != 32'b0) begin
+                $error(
+                    "FAIL: debug_result = 0x%08x, expected 0x%08x",
+                    debug_result,
+                    EXPECTED_RESULT
+                );
+                $fatal(1);
+            end
 
             if (cycle_count >= MAX_CYCLES) begin
                 $error(

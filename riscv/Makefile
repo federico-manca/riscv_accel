@@ -1,208 +1,84 @@
-# ------------------------------------------------------------
-# Tool configuration
-# ------------------------------------------------------------
+# RISC-V SoC + HLS predictor: firmware, Verilator simulation, Yosys synthesis.
+# make sim  -> builds firmware and RTL, runs the testbench (exit code != 0 on FAIL/TIMEOUT)
 
 RISCV_PREFIX ?= riscv64-unknown-elf-
-
 CC      := $(RISCV_PREFIX)gcc
 OBJCOPY := $(RISCV_PREFIX)objcopy
 OBJDUMP := $(RISCV_PREFIX)objdump
 
-VERILATOR := verilator
-GTKWAVE   := gtkwave
-PYTHON    := python3
+# Verilator: tested with 5.050; 5.020 (Ubuntu 24.04 apt) segfaults in --timing coroutines
+VERILATOR ?= verilator
+GTKWAVE   ?= gtkwave
+PYTHON    ?= python3
 
+FW ?= main_pred
 
-# ------------------------------------------------------------
-# Directories
-# ------------------------------------------------------------
+BUILD := build
+SIM   := $(BUILD)/obj_dir/Vtb_soc
 
-RTL_DIR      := rtl
-FW_DIR       := firmware
-SIM_DIR      := sim
-SCRIPT_DIR   := scripts
-BUILD_DIR    := build
-VERILATOR_DIR := $(BUILD_DIR)/obj_dir
+RTL := \
+	rtl/alu.sv \
+	rtl/control_unit.sv \
+	rtl/i_mem.sv \
+	rtl/d_mem.sv \
+	rtl/simple_rv.sv \
+	rtl/peripheral_interconnect.sv \
+	rtl/accelerator_wrapper.sv \
+	rtl/soc_top.sv \
+	$(wildcard rtl/hls_ip/*.v)
 
+# HLS ROMs use $readmemh("./<name>.dat"): they must sit in the run directory.
+ROM_DAT := $(notdir $(wildcard rtl/hls_ip/*.dat))
 
-# ------------------------------------------------------------
-# Source files
-# ------------------------------------------------------------
+FW_SRC := firmware/start.S firmware/$(FW).c
+LINKER := firmware/linker.ld
 
-RTL_SOURCES := \
-	$(RTL_DIR)/alu.sv \
-	$(RTL_DIR)/control_unit.sv \
-	$(RTL_DIR)/i_mem.sv \
-	$(RTL_DIR)/d_mem.sv \
-	$(RTL_DIR)/simple_rv.sv \
-	$(RTL_DIR)/soc_top.sv
+CFLAGS := -march=rv32i -mabi=ilp32 -mcmodel=medlow -O1 \
+	-ffreestanding -fno-builtin -fno-pic -fno-pie -fno-stack-protector \
+	-mstrict-align -mno-relax -Wall -Wextra \
+	-nostdlib -nostartfiles -Wl,--no-relax -Wl,-T,$(LINKER)
 
-FW_SOURCES := \
-	$(FW_DIR)/start.S \
-	$(FW_DIR)/main.c
+VFLAGS := --binary --timing --trace --top-module tb_soc --Mdir $(BUILD)/obj_dir \
+	-Irtl -Wall -Wno-fatal
 
-LINKER_SCRIPT := $(FW_DIR)/link.ld
-TESTBENCH     := $(SIM_DIR)/tb_soc.sv
-BIN2HEX       := $(SCRIPT_DIR)/bin2hex.py
-
-
-# ------------------------------------------------------------
-# Generated files
-# ------------------------------------------------------------
-
-PROGRAM_ELF := $(BUILD_DIR)/program.elf
-PROGRAM_BIN := $(BUILD_DIR)/program.bin
-PROGRAM_HEX := $(BUILD_DIR)/program.hex
-PROGRAM_DIS := $(BUILD_DIR)/program.dis
-
-SIMULATOR := $(VERILATOR_DIR)/Vtb_soc
-WAVEFORM  := $(BUILD_DIR)/soc.vcd
-
-
-# ------------------------------------------------------------
-# Compiler and linker options
-# ------------------------------------------------------------
-
-ARCH_FLAGS := \
-	-march=rv32i \
-	-mabi=ilp32
-
-CFLAGS := \
-	$(ARCH_FLAGS) \
-	-O1 \
-	-ffreestanding \
-	-fno-builtin \
-	-fno-pic \
-	-fno-pie \
-	-fno-stack-protector \
-	-mstrict-align \
-	-mno-relax \
-	-Wall \
-	-Wextra
-
-LDFLAGS := \
-	-nostdlib \
-	-nostartfiles \
-	-Wl,--no-relax \
-	-Wl,-T,$(LINKER_SCRIPT)
-
-
-# ------------------------------------------------------------
-# Verilator options
-# ------------------------------------------------------------
-
-VERILATOR_FLAGS := \
-	--binary \
-	--timing \
-	--trace \
-	--top-module tb_soc \
-	--Mdir $(VERILATOR_DIR) \
-	-Wall \
-	-Wno-fatal
-
-
-# ------------------------------------------------------------
-# User-facing targets
-# ------------------------------------------------------------
-
-.PHONY: all firmware sim run waveform disasm lint clean help
+.PHONY: all firmware sim waveform lint synth clean
 
 all: sim
 
-firmware: $(PROGRAM_HEX) $(PROGRAM_DIS)
+firmware: $(BUILD)/program.hex $(BUILD)/program.dump
 
-sim: $(SIMULATOR)
-	$(SIMULATOR)
+$(BUILD)/program.elf: $(FW_SRC) $(LINKER)
+	@mkdir -p $(BUILD)
+	$(CC) $(CFLAGS) $(FW_SRC) -o $@
 
-run: sim
+$(BUILD)/program.bin: $(BUILD)/program.elf
+	$(OBJCOPY) -O binary $< $@
+
+$(BUILD)/program.hex: $(BUILD)/program.bin scripts/bin2hex.py
+	$(PYTHON) scripts/bin2hex.py $< $@
+
+$(BUILD)/program.dump: $(BUILD)/program.elf
+	$(OBJDUMP) -d -M no-aliases $< > $@
+
+$(SIM): $(RTL) sim/tb_soc.sv rtl/config.sv
+	@mkdir -p $(BUILD)/obj_dir
+	$(VERILATOR) $(VFLAGS) $(RTL) sim/tb_soc.sv
+
+$(ROM_DAT): %.dat: rtl/hls_ip/%.dat
+	cp $< $@
+
+# program.hex is read at runtime ($readmemh), so the simulator binary does not depend on it.
+sim: $(SIM) firmware $(ROM_DAT)
+	./$(SIM)
 
 waveform: sim
-	$(GTKWAVE) $(WAVEFORM)
-
-disasm: $(PROGRAM_DIS)
-	cat $(PROGRAM_DIS)
+	$(GTKWAVE) $(BUILD)/soc.vcd
 
 lint:
-	$(VERILATOR) \
-		--lint-only \
-		--top-module soc_top \
-		-Wall \
-		$(RTL_SOURCES)
+	$(VERILATOR) --lint-only --top-module soc_top -Irtl -Wall $(RTL)
+
+synth:
+	./scripts/synth.sh
 
 clean:
-	rm -rf $(BUILD_DIR)
-
-help:
-	@echo "Available targets:"
-	@echo "  make firmware  Compile C and generate program.hex"
-	@echo "  make sim       Compile firmware, build RTL, and run simulation"
-	@echo "  make run       Alias for make sim"
-	@echo "  make waveform  Run simulation and open GTKWave"
-	@echo "  make disasm    Display the RISC-V disassembly"
-	@echo "  make lint      Run Verilator lint checks"
-	@echo "  make clean     Remove generated files"
-
-
-# ------------------------------------------------------------
-# Build directory
-# ------------------------------------------------------------
-
-$(BUILD_DIR):
-	mkdir -p $(BUILD_DIR)
-
-
-# ------------------------------------------------------------
-# Firmware compilation
-# ------------------------------------------------------------
-
-$(PROGRAM_ELF): $(FW_SOURCES) $(LINKER_SCRIPT) | $(BUILD_DIR)
-	$(CC) \
-		$(CFLAGS) \
-		$(LDFLAGS) \
-		$(FW_SOURCES) \
-		-o $@
-
-
-# ------------------------------------------------------------
-# ELF disassembly
-# ------------------------------------------------------------
-
-$(PROGRAM_DIS): $(PROGRAM_ELF)
-	$(OBJDUMP) \
-		-d \
-		-M no-aliases,numeric \
-		$< \
-		> $@
-
-
-# ------------------------------------------------------------
-# ELF to raw binary
-# ------------------------------------------------------------
-
-$(PROGRAM_BIN): $(PROGRAM_ELF)
-	$(OBJCOPY) \
-		-O binary \
-		$< \
-		$@
-
-
-# ------------------------------------------------------------
-# Raw binary to readmemh-compatible hex
-# ------------------------------------------------------------
-
-$(PROGRAM_HEX): $(PROGRAM_BIN) $(BIN2HEX)
-	$(PYTHON) \
-		$(BIN2HEX) \
-		$< \
-		$@
-
-
-# ------------------------------------------------------------
-# Verilator build
-# ------------------------------------------------------------
-
-$(SIMULATOR): $(PROGRAM_HEX) $(RTL_SOURCES) $(TESTBENCH)
-	$(VERILATOR) \
-		$(VERILATOR_FLAGS) \
-		$(RTL_SOURCES) \
-		$(TESTBENCH)
+	rm -rf $(BUILD) $(ROM_DAT)

@@ -2,10 +2,9 @@
 
 
 /*
-OFFSET: INPUT-MEMORY
+OFFSET: INPUT-MEMORY (N_IN words, Q16.16)
         0x10 - 0x14 - 0x18 - 0x1C
-        0x20 - 0x24 - 0x28 - 0x2C
-        0x30
+        0x20 - 0x24 - 0x28
 
         DONE/IDLE REG
         0x04 
@@ -21,7 +20,9 @@ OFFSET: INPUT-MEMORY
 
 */
 
-module accelerator_wrapper (
+module accelerator_wrapper #(
+    parameter int unsigned N_IN = 7
+) (
     input  logic        clk,
     input  logic        rst,
 
@@ -34,7 +35,7 @@ module accelerator_wrapper (
     output logic [31:0] rdata_o
 );
 
-    logic [31:0] input_mem [0:8];
+    logic [31:0] input_mem [0:N_IN-1];
 
     logic [31:0] result_reg;
     logic        done_reg;
@@ -47,9 +48,19 @@ module accelerator_wrapper (
     logic [31:0] hls_result;
     logic        hls_result_valid;
 
+    // HLS ap_memory port 0 (read-only, 1-cycle latency); port 1 unused.
+    logic [$clog2(N_IN)-1:0] hls_addr0;
+    logic        hls_ce0;
+    logic [31:0] hls_q0;
+
     logic [7:0] offset;
 
     assign offset = addr_i[7:0];
+
+    always_ff @(posedge clk) begin
+        if (hls_ce0)
+            hls_q0 <= (32'(hls_addr0) < N_IN) ? input_mem[hls_addr0] : 32'b0;
+    end
 
 
     // -----------------------------------------------------
@@ -58,53 +69,30 @@ module accelerator_wrapper (
 
     always_ff @(posedge clk) begin
         if (rst) begin
-            input_mem[0] <= 32'b0;
-            input_mem[1] <= 32'b0;
-            input_mem[2] <= 32'b0;
-            input_mem[3] <= 32'b0;
-            input_mem[4] <= 32'b0;
-            input_mem[5] <= 32'b0;
-            input_mem[6] <= 32'b0;
-            input_mem[7] <= 32'b0;
-            input_mem[8] <= 32'b0;
+            for (int i = 0; i < N_IN; i++)
+                input_mem[i] <= 32'b0;
         end
-        else if (sel_i && wen_i) begin
-            case (offset)
-                8'h10: input_mem[0] <= wdata_i;
-                8'h14: input_mem[1] <= wdata_i;
-                8'h18: input_mem[2] <= wdata_i;
-                8'h1C: input_mem[3] <= wdata_i;
-                8'h20: input_mem[4] <= wdata_i;
-                8'h24: input_mem[5] <= wdata_i;
-                8'h28: input_mem[6] <= wdata_i;
-                8'h2C: input_mem[7] <= wdata_i;
-                8'h30: input_mem[8] <= wdata_i;
-
-                default: begin
-                end
-            endcase
-        end
+        else if (sel_i && wen_i && offset >= 8'h10 && offset < 8'(8'h10 + 4 * N_IN))
+            input_mem[(offset - 8'h10) >> 2] <= wdata_i;
     end
 
 
     // -----------------------------------------------------
-    // Start pulse
+    // Start: ap_ctrl_hs requires ap_start held until ap_ready
     // -----------------------------------------------------
 
     always_ff @(posedge clk) begin
         if (rst)
             hls_start <= 1'b0;
-        else begin
+        else if (
+            sel_i &&
+            wen_i &&
+            offset == 8'h00 &&
+            wdata_i[0]
+        )
+            hls_start <= 1'b1;
+        else if (hls_ready)
             hls_start <= 1'b0;
-
-            if (
-                sel_i &&
-                wen_i &&
-                offset == 8'h00 &&
-                wdata_i[0]
-            )
-                hls_start <= 1'b1;
-        end
     end
 
 
@@ -142,7 +130,9 @@ module accelerator_wrapper (
         rdata_o = 32'b0;
 
         if (sel_i && ren_i) begin
-            case (offset)
+            if (offset >= 8'h10 && offset < 8'(8'h10 + 4 * N_IN))
+                rdata_o = input_mem[(offset - 8'h10) >> 2];
+            else case (offset)
 
                 8'h04:
                     rdata_o = {
@@ -150,16 +140,6 @@ module accelerator_wrapper (
                         hls_idle,
                         hls_ready,
                         done_reg };
-
-                8'h10: rdata_o = input_mem[0];
-                8'h14: rdata_o = input_mem[1];
-                8'h18: rdata_o = input_mem[2];
-                8'h1C: rdata_o = input_mem[3];
-                8'h20: rdata_o = input_mem[4];
-                8'h24: rdata_o = input_mem[5];
-                8'h28: rdata_o = input_mem[6];
-                8'h2C: rdata_o = input_mem[7];
-                8'h30: rdata_o = input_mem[8];
 
                 8'h40:
                     rdata_o = result_reg;
@@ -174,15 +154,15 @@ module accelerator_wrapper (
 top_vg hls_top_u (
     .INPUT_ARRAY_address0 (hls_addr0),
     .INPUT_ARRAY_ce0      (hls_ce0),
-    .INPUT_ARRAY_d0       (hls_d0),
+    .INPUT_ARRAY_d0       (),
     .INPUT_ARRAY_q0       (hls_q0),
-    .INPUT_ARRAY_we0      (hls_we0),
+    .INPUT_ARRAY_we0      (),
 
-    .INPUT_ARRAY_address1 (hls_addr1),
-    .INPUT_ARRAY_ce1      (hls_ce1),
-    .INPUT_ARRAY_d1       (hls_d1),
-    .INPUT_ARRAY_q1       (hls_q1),
-    .INPUT_ARRAY_we1      (hls_we1),
+    .INPUT_ARRAY_address1 (),
+    .INPUT_ARRAY_ce1      (),
+    .INPUT_ARRAY_d1       (),
+    .INPUT_ARRAY_q1       (32'b0),
+    .INPUT_ARRAY_we1      (),
 
     .OUTPUT_ARRAY         (hls_result),
 

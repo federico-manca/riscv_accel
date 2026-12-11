@@ -33,6 +33,10 @@ module soc_top #(
 
     logic per_wen, per_ren;
 
+    logic [3:0]  psel;
+    logic [3:0][31:0] per_data_i;
+    logic [31:0] per_data_o;
+
     logic is_peripheral;
 
     assign is_peripheral = (dmem_addr >= `PERIPHERAL_ADDRESS) ? 1 : 0;
@@ -86,9 +90,6 @@ module soc_top #(
         .dmem_ren       (ram_ren)
     );
 
-    logic [3:0]  psel;
-    logic [3:0][31:0] per_data_i;
-    logic [31:0] per_data_o;
 
     peripheral_interconnect interconnect_u (
     .addr_i  (dmem_addr),

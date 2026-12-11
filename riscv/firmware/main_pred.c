@@ -21,13 +21,24 @@ int main(void)
     volatile uint32_t *status =
         (volatile uint32_t *)VG_STATUS;
 
-    for (uint32_t i = 0; i < 9; i++) {
+    /*
+     * Inputs are ap_fixed<32,16> (Q16.16), standardized with hls/scaler.json.
+     * Written one by one: a const table would land in .rodata,
+     * which lives in imem and is not visible to loads (Harvard).
+     * dataset.csv row 0 (ue=1, 47.8 m, 21.7 dBm, 3.7 GHz, 50 MHz, mu=0, no shadowing),
+     * target 78.71 Mbps. Words and expected result from:
+     *   python ml/scripts/golden_model.py hls --row 0 dataset.csv
+     *   -> 0x0050d9c0 (80.85 Mbps)
+     */
+    volatile uint32_t *array = (volatile uint32_t *)VG_ARRAY_START;
 
-        volatile uint32_t *array =
-            (volatile uint32_t *)(VG_ARRAY_START + i * 4u);
-
-        *array = i;
-    }
+    array[0] = 0xfffe6a36u;
+    array[1] = 0xfffebd50u;
+    array[2] = 0xfffeb023u;
+    array[3] = 0xffff4bacu;
+    array[4] = 0xffffd363u;
+    array[5] = 0xfffeb9e2u;
+    array[6] = 0xffff04f6u;
 
     // Start accelerator
     *control = 1u;
