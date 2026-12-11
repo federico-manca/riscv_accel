@@ -18,9 +18,10 @@ All project files are under `riscv/`.
 | `rtl/soc_top.sv` | Top level and address decoding |
 | `rtl/peripheral_interconnect.sv`, `rtl/config.sv` | Peripheral select logic and address-map defines |
 | `rtl/accelerator_wrapper.sv` | Register interface between the CPU and the HLS IP |
-| `rtl/hls_ip/` | Vitis HLS output (`top_vg`): three Gemm layers, two ReLUs, weight/bias ROMs (`.dat`) |
+| `rtl/hls_ip/` | Vitis HLS output (`top_vg`): three Gemm layers, two ReLUs, weight/bias ROMs (`.dat`). Generated from `hls/` in the parent repo |
 | `firmware/` | `start.S`, `linker.ld`, `main.c` (sum 1..10 test), `main_pred.c` (accelerator test) |
-| `scripts/` | `buildfirmware.sh`, `sim.sh`, `synth.sh`, `bin2hex.py` |
+| `Makefile` | Firmware, simulation, lint and synthesis targets |
+| `scripts/` | `synth.sh`, `bin2hex.py` |
 | `sim/tb_soc.sv` | Verilator testbench |
 
 ## Memory map
@@ -36,33 +37,31 @@ Accelerator registers, relative to `0x4000_0000`:
 |--------|--------|---------|
 | `0x00` | W | START. Writing bit 0 starts one run. |
 | `0x04` | R | Status: bit 0 = done, bit 1 = ready, bit 2 = idle |
-| `0x10` – `0x30` | R/W | Nine 32-bit input words |
-| `0x40` | R | Result |
+| `0x10` – `0x28` | R/W | Seven input words, Q16.16 (`ap_fixed<32,16>`), standardized |
+| `0x40` | R | Result, Q16.16 (predicted throughput in Mbps) |
 
 `firmware/main_pred.c` shows the intended usage: write the inputs, write 1 to START, poll the done bit, read the result, and store it to the debug register.
 
 ## Requirements
 
 - RISC-V GCC toolchain (`riscv64-unknown-elf-*`)
-- Verilator (`scripts/sim.sh` expects it at `$HOME/verilator/bin/verilator`)
+- Verilator 5.050 or newer (5.020, the Ubuntu 24.04 package, segfaults with `--timing`)
 - Yosys
 - Python 3
 - GTKWave (optional, to view `build/soc.vcd`)
 
 ## Usage
 
-Run all commands from `riscv/`. The scripts may need `chmod +x`.
+Run all commands from `riscv/`.
 
 ```sh
-./scripts/buildfirmware.sh   # builds firmware/main_pred.c into build/program.hex
-./scripts/sim.sh             # builds and runs the Verilator simulation
-./scripts/synth.sh           # Yosys synthesis, writes build/soc_top_netlist.v
+make sim                     # builds firmware/main_pred.c and the RTL, runs the testbench
+make sim VERILATOR=/path/to/verilator
+make synth                   # Yosys synthesis, writes build/soc_top_netlist.v
 ```
 
-Build the firmware before simulating, because the instruction memory loads `build/program.hex`.
+The testbench prints `PASS` when the accelerator result matches the expected value from the parent repo's `ml/scripts/golden_model.py`, and exits with an error on a mismatch or timeout.
 
 ## Known issues
 
-- `riscv/Makefile` is out of date. It refers to `firmware/link.ld` (the file is `linker.ld`), and it builds only the CPU and memories, without the interconnect and accelerator. Use the scripts instead.
-- `accelerator_wrapper.sv` uses the `hls_addr0`, `hls_q0` and similar signals without declaring them, and the HLS input array is not connected to the input registers.
-- Some `build/` artifacts are tracked in git.
+- The Yosys flow stops early, at `rtl/peripheral_interconnect.sv`.
