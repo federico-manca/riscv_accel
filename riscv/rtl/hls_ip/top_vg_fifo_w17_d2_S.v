@@ -7,10 +7,10 @@
 
 `timescale 1 ns / 1 ps
 
-module top_fifo_w32_d2_S
+module top_vg_fifo_w17_d2_S
 #(parameter
     MEM_STYLE   = "shiftReg",
-    DATA_WIDTH  = 32,
+    DATA_WIDTH  = 17,
     ADDR_WIDTH  = 1,
     DEPTH       = 2)
 (
@@ -43,11 +43,11 @@ reg                   empty_n = 1'b0;
 reg                   full_n  = 1'b1;
 // with almost full?  no 
 //------------------------Instantiation------------------
-top_fifo_w32_d2_S_ShiftReg 
+top_vg_fifo_w17_d2_S_ShiftReg 
 #(  .DATA_WIDTH (DATA_WIDTH),
     .ADDR_WIDTH (ADDR_WIDTH),
     .DEPTH      (DEPTH))
-U_top_fifo_w32_d2_S_ShiftReg (
+U_top_vg_fifo_w17_d2_S_ShiftReg (
     .clk        (clk),
     .we         (push),
     .addr       (addr),
@@ -108,9 +108,9 @@ end
 endmodule  
 
 
-module top_fifo_w32_d2_S_ShiftReg
+module top_vg_fifo_w17_d2_S_ShiftReg
 #(parameter
-    DATA_WIDTH  = 32,
+    DATA_WIDTH  = 17,
     ADDR_WIDTH  = 1,
     DEPTH       = 2)
 (

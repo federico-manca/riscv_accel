@@ -6,7 +6,7 @@
 
 `timescale 1 ns / 1 ps
 
-module top_mul_32s_18s_50_1_1(din0, din1, dout);
+module top_vg_mul_32s_5s_37_1_1(din0, din1, dout);
 parameter ID = 1;
 parameter NUM_STAGE = 0;
 parameter din0_WIDTH = 14;

@@ -7,7 +7,7 @@
 
 `timescale 1 ns / 1 ps 
 
-module top_stream_to_array (
+module top_vg_stream_to_array (
         ap_clk,
         ap_rst,
         ap_start,
@@ -35,7 +35,7 @@ output   ap_idle;
 output   ap_ready;
 output  [31:0] OUTPUT_ARRAY;
 output   OUTPUT_ARRAY_ap_vld;
-input  [31:0] g2_stream6_dout;
+input  [25:0] g2_stream6_dout;
 input  [1:0] g2_stream6_num_data_valid;
 input  [1:0] g2_stream6_fifo_cap;
 input   g2_stream6_empty_n;
@@ -53,7 +53,9 @@ reg    ap_done_reg;
 wire    ap_CS_fsm_state1;
 reg    g2_stream6_blk_n;
 reg    ap_block_state1;
+wire  signed [31:0] sext_ln32_fu_43_p1;
 reg   [31:0] OUTPUT_ARRAY_preg;
+wire   [30:0] shl_ln_fu_35_p3;
 reg   [0:0] ap_NS_fsm;
 reg    ap_ST_fsm_state1_blk;
 wire    ap_ce_reg;
@@ -67,10 +69,36 @@ end
 
 always @ (posedge ap_clk) begin
     if (ap_rst == 1'b1) begin
-        OUTPUT_ARRAY_preg <= 32'd0;
+                OUTPUT_ARRAY_preg[5] <= 1'b0;
+        OUTPUT_ARRAY_preg[6] <= 1'b0;
+        OUTPUT_ARRAY_preg[7] <= 1'b0;
+        OUTPUT_ARRAY_preg[8] <= 1'b0;
+        OUTPUT_ARRAY_preg[9] <= 1'b0;
+        OUTPUT_ARRAY_preg[10] <= 1'b0;
+        OUTPUT_ARRAY_preg[11] <= 1'b0;
+        OUTPUT_ARRAY_preg[12] <= 1'b0;
+        OUTPUT_ARRAY_preg[13] <= 1'b0;
+        OUTPUT_ARRAY_preg[14] <= 1'b0;
+        OUTPUT_ARRAY_preg[15] <= 1'b0;
+        OUTPUT_ARRAY_preg[16] <= 1'b0;
+        OUTPUT_ARRAY_preg[17] <= 1'b0;
+        OUTPUT_ARRAY_preg[18] <= 1'b0;
+        OUTPUT_ARRAY_preg[19] <= 1'b0;
+        OUTPUT_ARRAY_preg[20] <= 1'b0;
+        OUTPUT_ARRAY_preg[21] <= 1'b0;
+        OUTPUT_ARRAY_preg[22] <= 1'b0;
+        OUTPUT_ARRAY_preg[23] <= 1'b0;
+        OUTPUT_ARRAY_preg[24] <= 1'b0;
+        OUTPUT_ARRAY_preg[25] <= 1'b0;
+        OUTPUT_ARRAY_preg[26] <= 1'b0;
+        OUTPUT_ARRAY_preg[27] <= 1'b0;
+        OUTPUT_ARRAY_preg[28] <= 1'b0;
+        OUTPUT_ARRAY_preg[29] <= 1'b0;
+        OUTPUT_ARRAY_preg[30] <= 1'b0;
+        OUTPUT_ARRAY_preg[31] <= 1'b0;
     end else begin
         if ((~((ap_start == 1'b0) | (g2_stream6_empty_n == 1'b0) | (ap_done_reg == 1'b1)) & (1'b1 == ap_CS_fsm_state1))) begin
-            OUTPUT_ARRAY_preg <= g2_stream6_dout;
+                        OUTPUT_ARRAY_preg[31 : 5] <= sext_ln32_fu_43_p1[31 : 5];
         end
     end
 end
@@ -97,7 +125,7 @@ end
 
 always @ (*) begin
     if ((~((ap_start == 1'b0) | (g2_stream6_empty_n == 1'b0) | (ap_done_reg == 1'b1)) & (1'b1 == ap_CS_fsm_state1))) begin
-        OUTPUT_ARRAY = g2_stream6_dout;
+        OUTPUT_ARRAY = sext_ln32_fu_43_p1;
     end else begin
         OUTPUT_ARRAY = OUTPUT_ARRAY_preg;
     end
@@ -176,4 +204,12 @@ always @ (*) begin
     ap_block_state1 = ((ap_start == 1'b0) | (g2_stream6_empty_n == 1'b0) | (ap_done_reg == 1'b1));
 end
 
-endmodule //top_stream_to_array
+assign sext_ln32_fu_43_p1 = $signed(shl_ln_fu_35_p3);
+
+assign shl_ln_fu_35_p3 = {{g2_stream6_dout}, {5'd0}};
+
+always @ (posedge ap_clk) begin
+    OUTPUT_ARRAY_preg[4:0] <= 5'b00000;
+end
+
+endmodule //top_vg_stream_to_array

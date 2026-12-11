@@ -4,19 +4,19 @@
 // Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
 // ==============================================================
 `timescale 1 ns / 1 ps
-module top_Gemm_1_out_val_V_RAM_AUTO_1R1W (
+module top_vg_Gemm_1_out_val_V_RAM_AUTO_1R1W (
      
     address0, ce0,
     d0, we0, 
     
       
     address1, ce1,
-    d1, we1, 
+    
     q1, 
      
     reset, clk);
 
-parameter DataWidth = 32;
+parameter DataWidth = 26;
 parameter AddressWidth = 8;
 parameter AddressRange = 200;
  
@@ -28,8 +28,7 @@ input we0;
  
 input[AddressWidth-1:0] address1;
 input ce1;
-input[DataWidth-1:0] d1;
-input we1; 
+
 output reg[DataWidth-1:0] q1; 
 
 input reset;
@@ -55,18 +54,13 @@ end
 
 
 
-
-
-//read first
-always @(posedge clk)  
+always @(posedge clk) 
 begin 
     if (ce1) begin
-        if (we1) 
-            ram[address1] <= d1; 
         q1 <= ram[address1];
-
     end
 end 
+
  
  
 

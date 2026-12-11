@@ -7,7 +7,7 @@
 
 `timescale 1 ns / 1 ps 
 
-(* CORE_GENERATION_INFO="top_top,hls_ip_2022_2,{HLS_INPUT_TYPE=cxx,HLS_INPUT_FLOAT=0,HLS_INPUT_FIXED=0,HLS_INPUT_PART=xck26-sfvc784-2LV-c,HLS_INPUT_CLOCK=10.000000,HLS_INPUT_ARCH=dataflow,HLS_SYN_CLOCK=6.975000,HLS_SYN_LAT=81009,HLS_SYN_TPT=81006,HLS_SYN_MEM=27,HLS_SYN_DSP=0,HLS_SYN_FF=1112,HLS_SYN_LUT=2423,HLS_VERSION=2022_2}" *)
+(* CORE_GENERATION_INFO="top_vg_top_vg,hls_ip_2022_2,{HLS_INPUT_TYPE=cxx,HLS_INPUT_FLOAT=0,HLS_INPUT_FIXED=0,HLS_INPUT_PART=xck26-sfvc784-2LV-c,HLS_INPUT_CLOCK=10.000000,HLS_INPUT_ARCH=dataflow,HLS_SYN_CLOCK=6.923500,HLS_SYN_LAT=41609,HLS_SYN_TPT=41606,HLS_SYN_MEM=18,HLS_SYN_DSP=0,HLS_SYN_FF=1127,HLS_SYN_LUT=2113,HLS_VERSION=2022_2}" *)
 
 module top_vg (
         INPUT_ARRAY_address0,
@@ -31,12 +31,12 @@ module top_vg (
 );
 
 
-output  [3:0] INPUT_ARRAY_address0;
+output  [2:0] INPUT_ARRAY_address0;
 output   INPUT_ARRAY_ce0;
 output  [31:0] INPUT_ARRAY_d0;
 input  [31:0] INPUT_ARRAY_q0;
 output   INPUT_ARRAY_we0;
-output  [3:0] INPUT_ARRAY_address1;
+output  [2:0] INPUT_ARRAY_address1;
 output   INPUT_ARRAY_ce1;
 output  [31:0] INPUT_ARRAY_d1;
 input  [31:0] INPUT_ARRAY_q1;
@@ -57,7 +57,7 @@ wire    array_to_stream_U0_ap_idle;
 wire    array_to_stream_U0_ap_ready;
 wire    array_to_stream_U0_start_out;
 wire    array_to_stream_U0_start_write;
-wire   [3:0] array_to_stream_U0_INPUT_ARRAY_address0;
+wire   [2:0] array_to_stream_U0_INPUT_ARRAY_address0;
 wire    array_to_stream_U0_INPUT_ARRAY_ce0;
 wire   [31:0] array_to_stream_U0_input_stream1_din;
 wire    array_to_stream_U0_input_stream1_write;
@@ -69,7 +69,7 @@ wire    Gemm_0_U0_ap_ready;
 wire    Gemm_0_U0_start_out;
 wire    Gemm_0_U0_start_write;
 wire    Gemm_0_U0_input_stream1_read;
-wire   [31:0] Gemm_0_U0_g0_stream2_din;
+wire   [37:0] Gemm_0_U0_g0_stream2_din;
 wire    Gemm_0_U0_g0_stream2_write;
 wire    Relu_0_U0_ap_start;
 wire    Relu_0_U0_ap_done;
@@ -79,7 +79,7 @@ wire    Relu_0_U0_ap_ready;
 wire    Relu_0_U0_start_out;
 wire    Relu_0_U0_start_write;
 wire    Relu_0_U0_g0_stream2_read;
-wire   [15:0] Relu_0_U0_r0_stream3_din;
+wire   [16:0] Relu_0_U0_r0_stream3_din;
 wire    Relu_0_U0_r0_stream3_write;
 wire    Gemm_1_U0_ap_start;
 wire    Gemm_1_U0_ap_done;
@@ -89,7 +89,7 @@ wire    Gemm_1_U0_ap_ready;
 wire    Gemm_1_U0_start_out;
 wire    Gemm_1_U0_start_write;
 wire    Gemm_1_U0_r0_stream3_read;
-wire   [31:0] Gemm_1_U0_g1_stream4_din;
+wire   [25:0] Gemm_1_U0_g1_stream4_din;
 wire    Gemm_1_U0_g1_stream4_write;
 wire    Relu_1_U0_ap_start;
 wire    Relu_1_U0_ap_done;
@@ -99,7 +99,7 @@ wire    Relu_1_U0_ap_ready;
 wire    Relu_1_U0_start_out;
 wire    Relu_1_U0_start_write;
 wire    Relu_1_U0_g1_stream4_read;
-wire   [15:0] Relu_1_U0_r1_stream5_din;
+wire   [16:0] Relu_1_U0_r1_stream5_din;
 wire    Relu_1_U0_r1_stream5_write;
 wire    Gemm_2_U0_ap_start;
 wire    Gemm_2_U0_ap_done;
@@ -109,7 +109,7 @@ wire    Gemm_2_U0_ap_ready;
 wire    Gemm_2_U0_start_out;
 wire    Gemm_2_U0_start_write;
 wire    Gemm_2_U0_r1_stream5_read;
-wire   [31:0] Gemm_2_U0_g2_stream6_din;
+wire   [25:0] Gemm_2_U0_g2_stream6_din;
 wire    Gemm_2_U0_g2_stream6_write;
 wire    stream_to_array_U0_ap_start;
 wire    stream_to_array_U0_ap_done;
@@ -125,27 +125,27 @@ wire   [1:0] input_stream_num_data_valid;
 wire   [1:0] input_stream_fifo_cap;
 wire    input_stream_empty_n;
 wire    g0_stream_full_n;
-wire   [31:0] g0_stream_dout;
+wire   [37:0] g0_stream_dout;
 wire   [1:0] g0_stream_num_data_valid;
 wire   [1:0] g0_stream_fifo_cap;
 wire    g0_stream_empty_n;
 wire    r0_stream_full_n;
-wire   [15:0] r0_stream_dout;
+wire   [16:0] r0_stream_dout;
 wire   [1:0] r0_stream_num_data_valid;
 wire   [1:0] r0_stream_fifo_cap;
 wire    r0_stream_empty_n;
 wire    g1_stream_full_n;
-wire   [31:0] g1_stream_dout;
+wire   [25:0] g1_stream_dout;
 wire   [1:0] g1_stream_num_data_valid;
 wire   [1:0] g1_stream_fifo_cap;
 wire    g1_stream_empty_n;
 wire    r1_stream_full_n;
-wire   [15:0] r1_stream_dout;
+wire   [16:0] r1_stream_dout;
 wire   [1:0] r1_stream_num_data_valid;
 wire   [1:0] r1_stream_fifo_cap;
 wire    r1_stream_empty_n;
 wire    g2_stream_full_n;
-wire   [31:0] g2_stream_dout;
+wire   [25:0] g2_stream_dout;
 wire   [1:0] g2_stream_num_data_valid;
 wire   [1:0] g2_stream_fifo_cap;
 wire    g2_stream_empty_n;
@@ -174,7 +174,7 @@ wire    start_for_stream_to_array_U0_full_n;
 wire   [0:0] start_for_stream_to_array_U0_dout;
 wire    start_for_stream_to_array_U0_empty_n;
 
-top_array_to_stream array_to_stream_U0(
+top_vg_array_to_stream array_to_stream_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(array_to_stream_U0_ap_start),
@@ -195,7 +195,7 @@ top_array_to_stream array_to_stream_U0(
     .input_stream1_write(array_to_stream_U0_input_stream1_write)
 );
 
-top_Gemm_0 Gemm_0_U0(
+top_vg_Gemm_0 Gemm_0_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(Gemm_0_U0_ap_start),
@@ -218,7 +218,7 @@ top_Gemm_0 Gemm_0_U0(
     .g0_stream2_write(Gemm_0_U0_g0_stream2_write)
 );
 
-top_Relu_0 Relu_0_U0(
+top_vg_Relu_0 Relu_0_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(Relu_0_U0_ap_start),
@@ -241,7 +241,7 @@ top_Relu_0 Relu_0_U0(
     .r0_stream3_write(Relu_0_U0_r0_stream3_write)
 );
 
-top_Gemm_1 Gemm_1_U0(
+top_vg_Gemm_1 Gemm_1_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(Gemm_1_U0_ap_start),
@@ -264,7 +264,7 @@ top_Gemm_1 Gemm_1_U0(
     .g1_stream4_write(Gemm_1_U0_g1_stream4_write)
 );
 
-top_Relu_1 Relu_1_U0(
+top_vg_Relu_1 Relu_1_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(Relu_1_U0_ap_start),
@@ -287,7 +287,7 @@ top_Relu_1 Relu_1_U0(
     .r1_stream5_write(Relu_1_U0_r1_stream5_write)
 );
 
-top_Gemm_2 Gemm_2_U0(
+top_vg_Gemm_2 Gemm_2_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(Gemm_2_U0_ap_start),
@@ -310,7 +310,7 @@ top_Gemm_2 Gemm_2_U0(
     .g2_stream6_write(Gemm_2_U0_g2_stream6_write)
 );
 
-top_stream_to_array stream_to_array_U0(
+top_vg_stream_to_array stream_to_array_U0(
     .ap_clk(ap_clk),
     .ap_rst(ap_rst),
     .ap_start(stream_to_array_U0_ap_start),
@@ -327,7 +327,7 @@ top_stream_to_array stream_to_array_U0(
     .g2_stream6_read(stream_to_array_U0_g2_stream6_read)
 );
 
-top_fifo_w32_d2_S input_stream_U(
+top_vg_fifo_w32_d2_S input_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -342,7 +342,7 @@ top_fifo_w32_d2_S input_stream_U(
     .if_read(Gemm_0_U0_input_stream1_read)
 );
 
-top_fifo_w32_d2_S g0_stream_U(
+top_vg_fifo_w38_d2_S g0_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -357,7 +357,7 @@ top_fifo_w32_d2_S g0_stream_U(
     .if_read(Relu_0_U0_g0_stream2_read)
 );
 
-top_fifo_w16_d2_S r0_stream_U(
+top_vg_fifo_w17_d2_S r0_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -372,7 +372,7 @@ top_fifo_w16_d2_S r0_stream_U(
     .if_read(Gemm_1_U0_r0_stream3_read)
 );
 
-top_fifo_w32_d2_S g1_stream_U(
+top_vg_fifo_w26_d2_S g1_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -387,7 +387,7 @@ top_fifo_w32_d2_S g1_stream_U(
     .if_read(Relu_1_U0_g1_stream4_read)
 );
 
-top_fifo_w16_d2_S r1_stream_U(
+top_vg_fifo_w17_d2_S r1_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -402,7 +402,7 @@ top_fifo_w16_d2_S r1_stream_U(
     .if_read(Gemm_2_U0_r1_stream5_read)
 );
 
-top_fifo_w32_d2_S g2_stream_U(
+top_vg_fifo_w26_d2_S g2_stream_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -417,7 +417,7 @@ top_fifo_w32_d2_S g2_stream_U(
     .if_read(stream_to_array_U0_g2_stream6_read)
 );
 
-top_start_for_Gemm_0_U0 start_for_Gemm_0_U0_U(
+top_vg_start_for_Gemm_0_U0 start_for_Gemm_0_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -430,7 +430,7 @@ top_start_for_Gemm_0_U0 start_for_Gemm_0_U0_U(
     .if_read(Gemm_0_U0_ap_ready)
 );
 
-top_start_for_Relu_0_U0 start_for_Relu_0_U0_U(
+top_vg_start_for_Relu_0_U0 start_for_Relu_0_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -443,7 +443,7 @@ top_start_for_Relu_0_U0 start_for_Relu_0_U0_U(
     .if_read(Relu_0_U0_ap_ready)
 );
 
-top_start_for_Gemm_1_U0 start_for_Gemm_1_U0_U(
+top_vg_start_for_Gemm_1_U0 start_for_Gemm_1_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -456,7 +456,7 @@ top_start_for_Gemm_1_U0 start_for_Gemm_1_U0_U(
     .if_read(Gemm_1_U0_ap_ready)
 );
 
-top_start_for_Relu_1_U0 start_for_Relu_1_U0_U(
+top_vg_start_for_Relu_1_U0 start_for_Relu_1_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -469,7 +469,7 @@ top_start_for_Relu_1_U0 start_for_Relu_1_U0_U(
     .if_read(Relu_1_U0_ap_ready)
 );
 
-top_start_for_Gemm_2_U0 start_for_Gemm_2_U0_U(
+top_vg_start_for_Gemm_2_U0 start_for_Gemm_2_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -482,7 +482,7 @@ top_start_for_Gemm_2_U0 start_for_Gemm_2_U0_U(
     .if_read(Gemm_2_U0_ap_ready)
 );
 
-top_start_for_stream_to_array_U0 start_for_stream_to_array_U0_U(
+top_vg_start_for_stream_to_array_U0 start_for_stream_to_array_U0_U(
     .clk(ap_clk),
     .reset(ap_rst),
     .if_read_ce(1'b1),
@@ -509,7 +509,7 @@ assign Gemm_2_U0_ap_start = start_for_Gemm_2_U0_empty_n;
 
 assign INPUT_ARRAY_address0 = array_to_stream_U0_INPUT_ARRAY_address0;
 
-assign INPUT_ARRAY_address1 = 4'd0;
+assign INPUT_ARRAY_address1 = 3'd0;
 
 assign INPUT_ARRAY_ce0 = array_to_stream_U0_INPUT_ARRAY_ce0;
 
@@ -561,4 +561,4 @@ assign stream_to_array_U0_ap_continue = 1'b1;
 
 assign stream_to_array_U0_ap_start = start_for_stream_to_array_U0_empty_n;
 
-endmodule //top
+endmodule //top_vg

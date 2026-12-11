@@ -13,8 +13,6 @@
 #define VG_READY_MASK  (1u << 1)
 #define VG_IDLE_MASK   (1u << 2)
 
-#define Q16(x) ((int32_t)((x) * 65536.0))
-
 int main(void)
 {
     volatile uint32_t *control =
@@ -24,23 +22,23 @@ int main(void)
         (volatile uint32_t *)VG_STATUS;
 
     /*
-     * Inputs are ap_fixed<32,16> (Q16.16), already standardized.
+     * Inputs are ap_fixed<32,16> (Q16.16), standardized with hls/scaler.json.
      * Written one by one: a const table would land in .rodata,
      * which lives in imem and is not visible to loads (Harvard).
-     * Expected result from ml/scripts/golden_model.py:
-     *   0.5 -1.0 1.25 -0.75 1.0 0.25 -1.5 0.75 -0.25 -> 0x002c49e0 (44.29)
+     * dataset.csv row 0 (ue=1, 47.8 m, 21.7 dBm, 3.7 GHz, 50 MHz, mu=0, no shadowing),
+     * target 78.71 Mbps. Words and expected result from:
+     *   python ml/scripts/golden_model.py hls --row 0 dataset.csv
+     *   -> 0x0050d9c0 (80.85 Mbps)
      */
-    volatile int32_t *array = (volatile int32_t *)VG_ARRAY_START;
+    volatile uint32_t *array = (volatile uint32_t *)VG_ARRAY_START;
 
-    array[0] = Q16(0.5);
-    array[1] = Q16(-1.0);
-    array[2] = Q16(1.25);
-    array[3] = Q16(-0.75);
-    array[4] = Q16(1.0);
-    array[5] = Q16(0.25);
-    array[6] = Q16(-1.5);
-    array[7] = Q16(0.75);
-    array[8] = Q16(-0.25);
+    array[0] = 0xfffe6a36u;
+    array[1] = 0xfffebd50u;
+    array[2] = 0xfffeb023u;
+    array[3] = 0xffff4bacu;
+    array[4] = 0xffffd363u;
+    array[5] = 0xfffeb9e2u;
+    array[6] = 0xffff04f6u;
 
     // Start accelerator
     *control = 1u;

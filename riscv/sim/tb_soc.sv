@@ -2,7 +2,7 @@
 
 module tb_soc;
 
-    localparam logic [31:0] EXPECTED_RESULT = 32'h002c49e0;  // ml/scripts/golden_model.py
+    localparam logic [31:0] EXPECTED_RESULT = 32'h0050d9c0;  // ml/scripts/golden_model.py
     localparam int unsigned MAX_CYCLES = 100000;
 
     logic clk;

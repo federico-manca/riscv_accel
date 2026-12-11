@@ -4,11 +4,11 @@
 // Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
 // ==============================================================
 `timescale 1 ns / 1 ps
-module top_Gemm_1_weight_1_ROM_AUTO_1R (
+module top_vg_Gemm_1_weight_1_ROM_AUTO_1R (
     address0, ce0, q0, 
     reset, clk);
 
-parameter DataWidth = 8;
+parameter DataWidth = 5;
 parameter AddressWidth = 16;
 parameter AddressRange = 40000;
  
@@ -25,7 +25,7 @@ reg [DataWidth-1:0] rom0[0:AddressRange-1];
 
 initial begin
      
-    $readmemh("./top_Gemm_1_weight_1_ROM_AUTO_1R.dat", rom0);
+    $readmemh("./top_vg_Gemm_1_weight_1_ROM_AUTO_1R.dat", rom0);
 end
 
   

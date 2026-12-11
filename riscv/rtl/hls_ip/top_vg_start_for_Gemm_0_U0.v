@@ -7,7 +7,7 @@
 
 `timescale 1 ns / 1 ps
 
-module top_start_for_Gemm_1_U0
+module top_vg_start_for_Gemm_0_U0
 #(parameter
     MEM_STYLE   = "shiftReg",
     DATA_WIDTH  = 1,
@@ -41,11 +41,11 @@ reg                   empty_n = 1'b0;
 reg                   full_n  = 1'b1;
 // with almost full?  no 
 //------------------------Instantiation------------------
-top_start_for_Gemm_1_U0_ShiftReg 
+top_vg_start_for_Gemm_0_U0_ShiftReg 
 #(  .DATA_WIDTH (DATA_WIDTH),
     .ADDR_WIDTH (ADDR_WIDTH),
     .DEPTH      (DEPTH))
-U_top_start_for_Gemm_1_U0_ShiftReg (
+U_top_vg_start_for_Gemm_0_U0_ShiftReg (
     .clk        (clk),
     .we         (push),
     .addr       (addr),
@@ -104,7 +104,7 @@ end
 endmodule  
 
 
-module top_start_for_Gemm_1_U0_ShiftReg
+module top_vg_start_for_Gemm_0_U0_ShiftReg
 #(parameter
     DATA_WIDTH  = 1,
     ADDR_WIDTH  = 1,
