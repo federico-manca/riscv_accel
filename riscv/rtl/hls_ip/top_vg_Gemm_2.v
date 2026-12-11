@@ -136,7 +136,7 @@ top_vg_mac_muladd_17s_5s_26s_26_4_1 #(
     .din1_WIDTH( 5 ),
     .din2_WIDTH( 26 ),
     .dout_WIDTH( 26 ))
-mac_muladd_17s_5s_26s_26_4_1_U21(
+mac_muladd_17s_5s_26s_26_4_1_U180(
     .clk(ap_clk),
     .reset(ap_rst),
     .din0(r1_stream5_dout),

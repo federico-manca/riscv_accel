@@ -47,11 +47,13 @@ Accelerator registers, relative to `0x4000_0000`:
 
 | | Cycles |
 |---|---|
-| Accelerator (incl. MMIO writes and polling) | 43,080 |
+| Accelerator (incl. MMIO writes and polling) | 2,343 |
 | Software on the RV32I core (no M extension, `__mulsi3`) | 2,633,930 |
-| Speedup | 61x |
+| Speedup | 1,124x |
 
 Both return `0x0050d9c0` (80.85 Mbps; measured 78.71 Mbps).
+
+The accelerator computes 20 MACs per cycle in the two 200-wide layers (`set unroll` in `hls/run_hls.tcl` of the parent repo). Vitis HLS 2022.2 estimate for the KV260 part at 100 MHz: 2,224 cycles, 20 BRAM, 161 DSP, 5.2k FF, 8.9k LUT. The software baseline has no hardware multiplier, so the speedup is an upper bound against an RV32IM core.
 
 ## Requirements
 

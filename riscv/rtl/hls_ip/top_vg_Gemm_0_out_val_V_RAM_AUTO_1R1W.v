@@ -17,8 +17,8 @@ module top_vg_Gemm_0_out_val_V_RAM_AUTO_1R1W (
     reset, clk);
 
 parameter DataWidth = 38;
-parameter AddressWidth = 8;
-parameter AddressRange = 200;
+parameter AddressWidth = 4;
+parameter AddressRange = 10;
  
 input[AddressWidth-1:0] address0;
 input ce0;
